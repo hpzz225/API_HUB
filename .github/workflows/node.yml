@@ -1,0 +1,67 @@
+name: Build and Deploy React App
+
+on:
+    push:
+        branches:
+            - main # Trigger on pushes to the main branch
+
+jobs:
+    build:
+        runs-on: ubuntu-latest
+
+        steps:
+            # 1. Check out the repository code
+            - name: Checkout code
+              uses: actions/checkout@v3
+
+            # 2. Set up Node.js (Change the Node.js version if necessary)
+            - name: Set up Node.js
+              uses: actions/setup-node@v3
+              with:
+                  node-version: 20
+
+            # 3. Install dependencies and build the React app
+            - name: Install dependencies and build
+              run: |
+                  npm install
+                  npm run build
+
+            # 4. Log in to Docker Hub
+            - name: Log in to Docker Hub
+              uses: docker/login-action@v2
+              with:
+                  username: ${{ secrets.DOCKERHUB_USERNAME }}
+                  password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+            # 5. Build the Docker image
+            - name: Build Docker image
+              run: |
+                  docker build -t ${{ secrets.DOCKERHUB_USERNAME }}/reactapp:latest .
+
+            # 6. Push the Docker image to Docker Hub
+            - name: Push Docker image
+              run: |
+                  docker push ${{ secrets.DOCKERHUB_USERNAME }}/reactapp:latest
+
+    deploy:
+        runs-on: ubuntu-latest
+        needs: build # This job runs only after the build job is successful
+
+        steps:
+            # 7. Deploy to the server via SSH
+            - name: Deploy to VPS
+              uses: appleboy/ssh-action@v0.1.7
+              with:
+                  host: ${{ secrets.SERVER_IP }}
+                  username: ${{ secrets.SERVER_USER }}
+                  key: ${{ secrets.SERVER_SSH_KEY }}
+                  script: |
+                      # Pull the new image from Docker Hub
+                      docker pull ${{ secrets.DOCKERHUB_USERNAME }}/reactapp:latest
+
+                      # Stop and remove the existing container if it exists (ignore errors if not running)
+                      docker stop apihub-frontend
+                      docker rm apihub-frontend 
+
+                      # Run a new container in detached mode (Adjust ports as needed)
+                      docker run -d --name apihub-frontend -p 8084:80 ${{ secrets.DOCKERHUB_USERNAME }}/reactapp:latest

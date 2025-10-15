@@ -1,0 +1,19 @@
+{
+    "status": 200,
+    "message": "Success",
+    "data": {
+        "location": "New York, NY",
+        "temperature": "72°F",
+        "condition": "Sunny",
+        "humidity": "45%",
+        "windSpeed": "8 mph",
+        "sunrise": "6:45 AM",
+        "sunset": "7:30 PM",
+        "weatherIcon": "sun",
+        "forecast": [
+            { "day": "Monday", "weatherIcon": "sun", "temperature": "75°F" },
+            { "day": "Tuesday", "weatherIcon": "cloud", "temperature": "70°F" },
+            { "day": "Wednesday", "weatherIcon": "rain", "temperature": "65°F" }
+        ]
+    }
+}
